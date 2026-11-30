@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d5a43">
+<meta name="description" content="Tính tiền Sâm Lốc nhanh: tiền lá, chặt 2, sâm, cóng, luật tự đặt.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sổ Sâm">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Sổ Sâm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap">
+<style>
+/* Layout: felt-green header band, scoreboard of seats up top, tabbed panels below; one column, phone first */
+:root{
+  --bg:#f1f4f1; --surface:#ffffff; --surface-2:#e8eee9; --ink:#16201a; --muted:#5b6a61; --line:#d6ded8;
+  --felt:#1d5a43; --felt-ink:#f3f7f4; --accent:#1d5a43; --red:#c2362b; --pos:#1c7a4b; --chip:#e3ebe6;
+  --display:"Bricolage Grotesque","Be Vietnam Pro",system-ui,sans-serif;
+  --body:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1511; --surface:#16211b; --surface-2:#1c2a22; --ink:#e6eee8; --muted:#94a59a; --line:#2a3a31;
+  --felt:#163f30; --felt-ink:#eaf3ed; --accent:#5cc493; --red:#ff7b6f; --pos:#5fd39b; --chip:#22332a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1511; --surface:#16211b; --surface-2:#1c2a22; --ink:#e6eee8; --muted:#94a59a; --line:#2a3a31;
+  --felt:#163f30; --felt-ink:#eaf3ed; --accent:#5cc493; --red:#ff7b6f; --pos:#5fd39b; --chip:#22332a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.band{background:var(--felt);color:var(--felt-ink);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 18px);padding-bottom:18px}
+.band .wrap{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-family:var(--display);font-weight:800;font-size:30px;margin:0;letter-spacing:-.01em}
+h1 .suit{color:#ff8a7e}
+.band small{opacity:.8;font-size:13px}
+h2{font-family:var(--display);font-size:19px;margin:0;text-wrap:balance}
+.label{font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+
+/* scoreboard */
+.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:-6px;padding-top:16px}
+.seat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.seat .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat .tot{font-family:var(--display);font-size:22px;font-weight:700}
+.seat .sub{font-size:12px;color:var(--muted)}
+.pos{color:var(--pos)} .neg{color:var(--red)} .zero{color:var(--muted)}
+
+/* tabs */
+.tabs{display:flex;gap:4px;background:var(--surface-2);padding:4px;border-radius:12px;margin:16px 0 14px;overflow-x:auto}
+.tabs button{flex:1;border:0;background:transparent;padding:9px 10px;border-radius:9px;font-weight:600;color:var(--muted);white-space:nowrap}
+.tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+section.panel{display:flex;flex-direction:column;gap:14px;padding-bottom:40px}
+.block{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.spread{justify-content:space-between}
+
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.chipbtn{border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:7px 13px;font-weight:500}
+.chipbtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.chipbtn:disabled{opacity:.4;cursor:not-allowed}
+
+.loser{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:10px 0;border-top:1px solid var(--line);align-items:center}
+.loser:first-of-type{border-top:0}
+.loser .nm{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.loser .ctrls{grid-column:1/-1;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.step{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface-2)}
+.step button{border:0;background:transparent;width:36px;height:36px;font-size:18px;font-weight:600}
+.step output{min-width:30px;text-align:center;font-weight:700}
+.step + .unit{font-size:13px;color:var(--muted)}
+.check{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.check input{width:18px;height:18px;accent-color:var(--accent)}
+.amt{font-weight:700;font-size:14px}
+
+.ev{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px;border-radius:10px;background:var(--surface-2)}
+.ev b{font-weight:600}
+select,input[type=text],input[type=number]{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:8px 10px;min-width:0}
+input[type=number]{width:120px}
+.ev select{max-width:140px}
+.x{border:0;background:transparent;color:var(--muted);font-size:20px;line-height:1;padding:4px 8px;margin-left:auto}
+
+.btn{border:0;border-radius:11px;padding:12px 16px;font-weight:700;background:var(--accent);color:var(--bg)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:600}
+.btn.danger{background:var(--red);color:var(--bg)}
+.btn.sm{padding:7px 11px;font-size:13.5px;border-radius:9px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+.preview{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}
+.preview div{background:var(--surface-2);border-radius:9px;padding:8px 10px;display:flex;flex-direction:column;min-width:0}
+.preview span:first-child{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.preview span:last-child{font-weight:700}
+
+.rule{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.rule:first-of-type{border-top:0}
+.rule .hint{grid-column:1/2;font-size:12.5px;color:var(--muted)}
+.rule label{font-weight:600}
+.rule .money{grid-row:1/3;grid-column:2;display:flex;align-items:center;gap:6px}
+
+.person{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.person:first-of-type{border-top:0}
+.person input[type=text]{flex:1 1 140px}
+.person .bal{font-weight:700;min-width:80px;text-align:right}
+.tag{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--muted);font-weight:600}
+.tag.on{background:var(--accent);color:var(--bg)}
+
+.hist{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid var(--line)}
+.hist:first-of-type{border-top:0}
+.hist ul{margin:0;padding-left:18px;font-size:13.5px;color:var(--muted)}
+.empty{color:var(--muted);font-size:14px}
+.note{font-size:13px;color:var(--muted)}
+
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.sheet{background:var(--surface);border-radius:16px;padding:16px;width:100%;max-width:440px;display:flex;flex-direction:column;gap:12px;max-height:80vh;overflow:auto}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:30;font-size:14px}
+@media (prefers-reduced-motion:no-preference){.seat .tot{transition:color .2s}}
+</style>
+
+<style>
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0}body{font-family:system-ui,sans-serif;font-size:14px}img{max-width:100%}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <h1>Sổ Sâm <span class="suit">♥</span></h1>
+    <small id="meta"></small>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="board" id="board"></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="van" aria-selected="true">Ván mới</button>
+    <button role="tab" data-tab="nguoi">Người chơi</button>
+    <button role="tab" data-tab="luat">Luật</button>
+    <button role="tab" data-tab="lichsu">Lịch sử</button>
+  </div>
+  <section class="panel" id="panel"></section>
+</main>
+<div id="layer"></div>
+
+<script>
+(() => {
+const KEY = 'so-sam-v1';
+const uid = () => Math.random().toString(36).slice(2, 9);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toLocaleString('vi-VN') + 'đ';
+const fmtPlain = n => Math.abs(n).toLocaleString('vi-VN') + 'đ';
+const cls = n => n > 0 ? 'pos' : n < 0 ? 'neg' : 'zero';
+
+const KINDS = {
+  all2one: 'Mỗi người còn lại trả cho 1 người',
+  one2all: '1 người trả cho mỗi người còn lại',
+  pair: '1 người trả cho 1 người'
+};
+
+function fresh() {
+  const people = ['An', 'Bình', 'Cường', 'Dũng'].map(name => ({ id: uid(), name }));
+  return {
+    people,
+    seats: people.map(p => p.id),
+    rules: { card: 5000, cong: 75000, thoi2: 20000, chat2: 20000, sam: 100000, denSam: 100000, trang: 100000 },
+    custom: [
+      { id: uid(), name: 'Chặt chồng', amount: 40000, kind: 'pair' },
+      { id: uid(), name: 'Thối tứ quý', amount: 50000, kind: 'all2one' }
+    ],
+    rounds: []
+  };
+}
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch (e) { S = fresh(); }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+let tab = 'van';
+let draft = newDraft();
+function newDraft() { return { mode: 'normal', winner: null, losers: {}, events: [] }; }
+const person = id => S.people.find(p => p.id === id) || { id, name: '?' };
+const nameOf = id => person(id).name;
+
+function totals() {
+  const t = {}; S.people.forEach(p => t[p.id] = 0);
+  S.rounds.forEach(r => r.transfers.forEach(x => { t[x.from] = (t[x.from] || 0) - x.amt; t[x.to] = (t[x.to] || 0) + x.amt; }));
+  return t;
+}
+function loserOf(id) { return draft.losers[id] || (draft.losers[id] = { cards: 0, cong: false, two: 0 }); }
+
+function compute(d) {
+  const T = [], R = S.rules, w = d.winner, others = S.seats.filter(p => p !== w);
+  const add = (from, to, amt, label) => { if (from && to && from !== to && amt > 0) T.push({ from, to, amt, label }); };
+  if (w) {
+    if (d.mode === 'normal') others.forEach(p => {
+      const l = loserOf(p);
+      if (l.cong) add(p, w, R.cong, 'Cóng');
+      else add(p, w, l.cards * R.card, `${l.cards} lá`);
+      add(p, w, l.two * R.thoi2, `Thối ${l.two} con 2`);
+    });
+    if (d.mode === 'sam') others.forEach(p => add(p, w, R.sam, 'Ăn sâm'));
+    if (d.mode === 'densam') others.forEach(p => add(w, p, R.denSam, 'Đền sâm'));
+    if (d.mode === 'trang') others.forEach(p => add(p, w, R.trang, 'Tới trắng'));
+  }
+  d.events.forEach(e => {
+    if (e.type === 'chat2') add(e.from, e.to, R.chat2 * e.n, `Bị chặt ${e.n} con 2`);
+    else {
+      const rule = S.custom.find(c => c.id === e.rule); if (!rule) return;
+      const amt = rule.amount * (e.n || 1), lb = rule.name + (e.n > 1 ? ` ×${e.n}` : '');
+      if (rule.kind === 'all2one') S.seats.forEach(p => add(p, e.target, amt, lb));
+      else if (rule.kind === 'one2all') S.seats.forEach(p => add(e.target, p, amt, lb));
+      else add(e.from, e.to, amt, lb);
+    }
+  });
+  return T;
+}
+function netOf(T) { const n = {}; S.seats.forEach(p => n[p] = 0); T.forEach(x => { n[x.from] = (n[x.from] || 0) - x.amt; n[x.to] = (n[x.to] || 0) + x.amt; }); return n; }
+
+function toast(msg) {
+  const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg;
+  document.body.appendChild(el); setTimeout(() => el.remove(), 1800);
+}
+
+/* ---------- render ---------- */
+function render() {
+  const t = totals();
+  document.getElementById('meta').textContent = `${S.seats.length} người · ${S.rounds.length} ván`;
+  document.getElementById('board').innerHTML = S.seats.map(id => `
+    <div class="seat"><span class="nm">${esc(nameOf(id))}</span>
+    <span class="tot ${cls(t[id])}">${fmt(t[id] || 0)}</span>
+    <span class="sub">${S.rounds.filter(r => r.winner === id && r.mode !== 'densam').length} ván thắng</span></div>`).join('');
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
+  const P = document.getElementById('panel');
+  P.innerHTML = ({ van: viewRound, nguoi: viewPeople, luat: viewRules, lichsu: viewHistory })[tab]();
+}
+
+function seatOpts(sel, exclude) {
+  return S.seats.filter(p => p !== exclude).map(p => `<option value="${p}" ${p === sel ? 'selected' : ''}>${esc(nameOf(p))}</option>`).join('');
+}
+function stepper(act, id, val, extra = '') {
+  return `<span class="step"><button data-act="${act}" data-id="${id}" data-d="-1" aria-label="Giảm">−</button><output>${val}</output><button data-act="${act}" data-id="${id}" data-d="1" aria-label="Tăng">+</button></span>${extra}`;
+}
+
+function viewRound() {
+  if (draft.winner && !S.seats.includes(draft.winner)) draft.winner = null;
+  draft.events = draft.events.filter(e => [e.from, e.to, e.target].every(x => x == null || S.seats.includes(x)));
+  const modes = [['normal', 'Tới thường'], ['sam', 'Báo sâm thành'], ['densam', 'Đền sâm'], ['trang', 'Tới trắng']];
+  const whoLabel = { normal: 'Ai tới (về nhất)?', sam: 'Ai ăn sâm?', densam: 'Ai bị chặn sâm (phải đền)?', trang: 'Ai tới trắng?' }[draft.mode];
+  const R = S.rules;
+  let losers = '';
+  if (draft.winner && draft.mode === 'normal') {
+    losers = `<div class="block"><div class="label">Bài còn lại của người thua</div>` +
+      S.seats.filter(p => p !== draft.winner).map(p => {
+        const l = loserOf(p);
+        const amt = (l.cong ? R.cong : l.cards * R.card) + l.two * R.thoi2;
+        return `<div class="loser"><span class="nm">${esc(nameOf(p))}</span><span class="amt neg">${amt ? '−' + fmtPlain(amt) : '0đ'}</span>
+        <div class="ctrls">
+          ${l.cong ? '<span class="note">Cóng: tính tiền phạt cóng</span>' : stepper('cards', p, l.cards, '<span class="unit">lá</span>')}
+          <label class="check"><input type="checkbox" data-act="cong" data-id="${p}" ${l.cong ? 'checked' : ''}>Cóng</label>
+          ${stepper('two', p, l.two, '<span class="unit">thối 2</span>')}
+        </div></div>`;
+      }).join('') + `</div>`;
+  } else if (draft.winner) {
+    const per = { sam: R.sam, densam: R.denSam, trang: R.trang }[draft.mode];
+    const txt = draft.mode === 'densam' ? `${esc(nameOf(draft.winner))} trả mỗi người ${fmtPlain(per)}` : `Mỗi người trả ${esc(nameOf(draft.winner))} ${fmtPlain(per)}`;
+    losers = `<div class="block"><span class="note">${txt}. Không tính lá.</span></div>`;
+  }
+
+  const evs = draft.events.map((e, i) => {
+    if (e.type === 'chat2') return `<div class="ev"><b>Chặt 2</b><select data-ev="${i}" data-k="to">${seatOpts(e.to)}</select><span>chặt</span>
+      <select data-ev="${i}" data-k="from">${seatOpts(e.from)}</select>${stepper('evn', i, e.n, '<span class="unit">con</span>')}<button class="x" data-act="delev" data-id="${i}" aria-label="Xoá">×</button></div>`;
+    const r = S.custom.find(c => c.id === e.rule); if (!r) return '';
+    const sel = r.kind === 'pair'
+      ? `<select data-ev="${i}" data-k="from">${seatOpts(e.from)}</select><span>trả</span><select data-ev="${i}" data-k="to">${seatOpts(e.to)}</select>`
+      : `<select data-ev="${i}" data-k="target">${seatOpts(e.target)}</select><span class="note">${r.kind === 'all2one' ? 'nhận từ mỗi người' : 'trả mỗi người'}</span>`;
+    return `<div class="ev"><b>${esc(r.name)}</b>${sel}${stepper('evn', i, e.n, '<span class="unit">lần</span>')}<button class="x" data-act="delev" data-id="${i}" aria-label="Xoá">×</button></div>`;
+  }).join('');
+
+  const T = compute(draft), net = netOf(T);
+  const ready = !!draft.winner || draft.events.length;
+  return `
+  <div class="block">
+    <div class="label">Kiểu ván</div>
+    <div class="seg">${modes.map(([k, v]) => `<button class="chipbtn" data-act="mode" data-id="${k}" aria-pressed="${draft.mode === k}">${v}</button>`).join('')}</div>
+    <div class="label">${whoLabel}</div>
+    <div class="seg">${S.seats.map(p => `<button class="chipbtn" data-act="win" data-id="${p}" aria-pressed="${draft.winner === p}">${esc(nameOf(p))}</button>`).join('')}</div>
+  </div>
+  ${losers}
+  <div class="block">
+    <div class="row spread"><div class="label">Chặt 2 &amp; luật thêm</div></div>
+    ${evs || '<span class="empty">Chưa có. Bấm để thêm vào ván này.</span>'}
+    <div class="seg">
+      <button class="chipbtn" data-act="addchat">+ Chặt 2 (${fmtPlain(R.chat2)}/con)</button>
+      ${S.custom.map(c => `<button class="chipbtn" data-act="addcustom" data-id="${c.id}">+ ${esc(c.name)} (${fmtPlain(c.amount)})</button>`).join('')}
+    </div>
+  </div>
+  <div class="block">
+    <div class="label">Kết quả ván này</div>
+    <div class="preview">${S.seats.map(p => `<div><span>${esc(nameOf(p))}</span><span class="${cls(net[p])}">${fmt(net[p])}</span></div>`).join('')}</div>
+    <div class="row"><button class="btn" data-act="saveround" ${ready ? '' : 'disabled'}>Lưu ván ${S.rounds.length + 1}</button>
+    <button class="btn ghost" data-act="cleardraft">Xoá nhập</button></div>
+  </div>`;
+}
+
+function viewPeople() {
+  const t = totals();
+  const bench = S.people.filter(p => !S.seats.includes(p.id));
+  return `
+  <div class="block">
+    <div class="label">Số người đang chơi</div>
+    <div class="seg">${[2, 3, 4, 5].map(n => `<button class="chipbtn" data-act="count" data-id="${n}" aria-pressed="${S.seats.length === n}">${n} người</button>`).join('')}</div>
+    <span class="note">Đổi số người hay đổi người không làm thay đổi điểm đã có. Ai nghỉ vẫn giữ nguyên số tiền của họ.</span>
+  </div>
+  <div class="block">
+    <div class="label">Đang ngồi chơi</div>
+    ${S.seats.map(id => `<div class="person"><span class="tag on">Chơi</span>
+      <input type="text" id="nm-${id}" data-name="${id}" value="${esc(nameOf(id))}" aria-label="Tên">
+      <span class="bal ${cls(t[id])}">${fmt(t[id] || 0)}</span>
+      <button class="btn ghost sm" data-act="swap" data-id="${id}">Đổi người</button>
+      <button class="btn ghost sm" data-act="bench" data-id="${id}" ${S.seats.length <= 2 ? 'disabled' : ''}>Cho nghỉ</button></div>`).join('')}
+  </div>
+  <div class="block">
+    <div class="label">Đang nghỉ</div>
+    ${bench.length ? bench.map(p => `<div class="person"><span class="tag">Nghỉ</span>
+      <input type="text" id="nm-${p.id}" data-name="${p.id}" value="${esc(p.name)}" aria-label="Tên">
+      <span class="bal ${cls(t[p.id])}">${fmt(t[p.id] || 0)}</span>
+      <button class="btn ghost sm" data-act="join" data-id="${p.id}" ${S.seats.length >= 5 ? 'disabled' : ''}>Vào chơi</button></div>`).join('') : '<span class="empty">Chưa có ai nghỉ.</span>'}
+  </div>`;
+}
+
+function viewRules() {
+  const R = S.rules;
+  const rows = [
+    ['card', 'Tiền 1 lá', 'Người thua trả người tới theo số lá còn trên tay'],
+    ['cong', 'Phạt cóng', 'Chưa đánh được lá nào, trả thay cho tiền lá'],
+    ['thoi2', 'Thối 2 (mỗi con)', 'Hết ván còn cầm 2 trên tay'],
+    ['chat2', 'Chặt 2 (mỗi con)', 'Người bị chặt trả người chặt'],
+    ['sam', 'Ăn sâm', 'Mỗi người trả người báo sâm thành công'],
+    ['denSam', 'Đền sâm', 'Người bị chặn sâm trả mỗi người'],
+    ['trang', 'Tới trắng', 'Mỗi người trả người tới trắng']
+  ];
+  return `
+  <div class="block">
+    <div class="label">Luật cơ bản</div>
+    ${rows.map(([k, l, h]) => `<div class="rule"><label for="r-${k}">${l}</label><span class="money"><input type="number" id="r-${k}" data-rule="${k}" min="0" step="1000" value="${R[k]}" inputmode="numeric">đ</span><span class="hint">${h}</span></div>`).join('')}
+    <span class="note">Đổi luật chỉ áp dụng cho các ván sau. Ván đã lưu giữ nguyên số tiền.</span>
+  </div>
+  <div class="block">
+    <div class="label">Luật tự đặt</div>
+    ${S.custom.length ? S.custom.map(c => `<div class="person">
+      <input type="text" id="cn-${c.id}" data-cname="${c.id}" value="${esc(c.name)}" aria-label="Tên luật">
+      <input type="number" id="ca-${c.id}" data-camt="${c.id}" min="0" step="1000" value="${c.amount}" inputmode="numeric" aria-label="Số tiền">
+      <select id="ck-${c.id}" data-ckind="${c.id}" aria-label="Cách trả">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}" ${c.kind === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+      <button class="x" data-act="delrule" data-id="${c.id}" aria-label="Xoá luật">×</button></div>`).join('') : '<span class="empty">Chưa có luật riêng.</span>'}
+    <div class="row"><button class="btn ghost sm" data-act="addrule">+ Thêm luật</button></div>
+    <span class="note">Luật tự đặt hiện thành nút trong tab Ván mới để thêm nhanh vào từng ván.</span>
+  </div>`;
+}
+
+function settle() {
+  const t = totals();
+  const cr = [], db = [];
+  Object.entries(t).forEach(([id, v]) => { if (v > 0) cr.push([id, v]); else if (v < 0) db.push([id, -v]); });
+  cr.sort((a, b) => b[1] - a[1]); db.sort((a, b) => b[1] - a[1]);
+  const out = []; let i = 0, j = 0;
+  while (i < db.length && j < cr.length) {
+    const m = Math.min(db[i][1], cr[j][1]);
+    out.push(`${esc(nameOf(db[i][0]))} trả ${esc(nameOf(cr[j][0]))} <b>${fmtPlain(m)}</b>`);
+    db[i][1] -= m; cr[j][1] -= m;
+    if (!db[i][1]) i++; if (!cr[j][1]) j++;
+  }
+  return out;
+}
+
+let confirmReset = false;
+function viewHistory() {
+  const modeName = { normal: 'tới', sam: 'ăn sâm', densam: 'đền sâm', trang: 'tới trắng' };
+  const st = settle();
+  return `
+  <div class="block">
+    <div class="label">Thanh toán cuối buổi</div>
+    ${st.length ? '<ul style="margin:0;padding-left:18px">' + st.map(s => `<li>${s}</li>`).join('') + '</ul>' : '<span class="empty">Chưa ai nợ ai.</span>'}
+  </div>
+  <div class="block">
+    <div class="label">Các ván đã chơi</div>
+    ${S.rounds.length ? S.rounds.slice().reverse().map((r, k) => {
+      const idx = S.rounds.length - k; const net = {};
+      r.transfers.forEach(x => { net[x.from] = (net[x.from] || 0) - x.amt; net[x.to] = (net[x.to] || 0) + x.amt; });
+      return `<div class="hist"><div class="row spread"><b>Ván ${idx}${r.winner ? ` · ${esc(nameOf(r.winner))} ${modeName[r.mode]}` : ''}</b>
+        <button class="btn ghost sm" data-act="delround" data-id="${r.id}">Xoá ván</button></div>
+        <div class="row" style="gap:12px">${Object.entries(net).map(([id, v]) => `<span>${esc(nameOf(id))} <b class="${cls(v)}">${fmt(v)}</b></span>`).join('')}</div>
+        <ul>${r.transfers.map(x => `<li>${esc(nameOf(x.from))} → ${esc(nameOf(x.to))}: ${fmtPlain(x.amt)} (${esc(x.label)})</li>`).join('')}</ul></div>`;
+    }).join('') : '<span class="empty">Chưa có ván nào.</span>'}
+  </div>
+  <div class="block">
+    <div class="label">Bắt đầu buổi mới</div>
+    ${confirmReset
+      ? `<span class="note">Xoá toàn bộ ván và điểm? Người chơi và luật được giữ lại.</span><div class="row"><button class="btn danger" data-act="reset">Xoá hết điểm</button><button class="btn ghost" data-act="cancelreset">Thôi</button></div>`
+      : `<div class="row"><button class="btn ghost" data-act="askreset">Xoá điểm, chơi lại từ đầu</button></div>`}
+  </div>`;
+}
+
+/* ---------- swap sheet ---------- */
+function openSwap(seatId) {
+  const bench = S.people.filter(p => !S.seats.includes(p.id));
+  const L = document.getElementById('layer');
+  L.innerHTML = `<div class="overlay" data-act="closesheet"><div class="sheet" role="dialog" aria-label="Đổi người">
+    <h2>Thay ${esc(nameOf(seatId))} bằng</h2>
+    ${bench.length ? `<div class="seg">${bench.map(p => `<button class="chipbtn" data-act="doswap" data-id="${seatId}" data-to="${p.id}">${esc(p.name)}</button>`).join('')}</div>` : ''}
+    <div class="label">Hoặc người mới</div>
+    <div class="row"><input type="text" id="newname" placeholder="Tên người mới" style="flex:1"><button class="btn sm" data-act="doswapnew" data-id="${seatId}">Vào thay</button></div>
+    <span class="note">${esc(nameOf(seatId))} chuyển sang nghỉ, giữ nguyên số tiền hiện có.</span>
+    <button class="btn ghost" data-act="closesheet">Huỷ</button></div></div>`;
+}
+function closeSheet() { document.getElementById('layer').innerHTML = ''; }
+
+/* ---------- events ---------- */
+document.querySelector('.tabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-tab]'); if (!b) return;
+  tab = b.dataset.tab; confirmReset = false; render();
+});
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act, id = b.dataset.id, d = +b.dataset.d || 0;
+  if (act === 'closesheet') { if (e.target === b) closeSheet(); return; }
+  if (act === 'cong') return; // handled on change
+  switch (act) {
+    case 'mode': draft.mode = id; break;
+    case 'win': draft.winner = draft.winner === id ? null : id; break;
+    case 'cards': { const l = loserOf(id); l.cards = Math.max(0, Math.min(10, l.cards + d)); break; }
+    case 'two': { const l = loserOf(id); l.two = Math.max(0, Math.min(4, l.two + d)); break; }
+    case 'evn': { const ev = draft.events[+id]; ev.n = Math.max(1, ev.n + d); break; }
+    case 'delev': draft.events.splice(+id, 1); break;
+    case 'addchat': { const [a, b2] = S.seats; draft.events.push({ type: 'chat2', to: draft.winner || a, from: S.seats.find(p => p !== (draft.winner || a)) || b2, n: 1 }); break; }
+    case 'addcustom': {
+      const r = S.custom.find(c => c.id === id), first = draft.winner || S.seats[0];
+      const other = S.seats.find(p => p !== first);
+      draft.events.push(r.kind === 'pair' ? { type: 'custom', rule: id, from: other, to: first, n: 1 } : { type: 'custom', rule: id, target: first, n: 1 });
+      break;
+    }
+    case 'saveround': {
+      const T = compute(draft);
+      if (!T.length && !draft.winner) return;
+      S.rounds.push({ id: uid(), at: Date.now(), mode: draft.mode, winner: draft.winner, transfers: T });
+      save(); draft = newDraft(); toast(`Đã lưu ván ${S.rounds.length}`); break;
+    }
+    case 'cleardraft': draft = newDraft(); break;
+    case 'count': {
+      const n = +id;
+      while (S.seats.length < n) {
+        const b3 = S.people.find(p => !S.seats.includes(p.id));
+        if (b3) S.seats.push(b3.id);
+        else { const p = { id: uid(), name: 'Người ' + (S.people.length + 1) }; S.people.push(p); S.seats.push(p.id); }
+      }
+      while (S.seats.length > n) S.seats.pop();
+      save(); break;
+    }
+    case 'bench': if (S.seats.length > 2) { S.seats = S.seats.filter(p => p !== id); save(); } break;
+    case 'join': if (S.seats.length < 5) { S.seats.push(id); save(); } break;
+    case 'swap': openSwap(id); return;
+    case 'doswap': S.seats = S.seats.map(p => p === id ? b.dataset.to : p); save(); closeSheet(); toast('Đã đổi người'); break;
+    case 'doswapnew': {
+      const nm = document.getElementById('newname').value.trim(); if (!nm) { document.getElementById('newname').focus(); return; }
+      const p = { id: uid(), name: nm }; S.people.push(p);
+      S.seats = S.seats.map(x => x === id ? p.id : x); save(); closeSheet(); toast(`${nm} vào thay`); break;
+    }
+    case 'addrule': S.custom.push({ id: uid(), name: 'Luật mới', amount: 10000, kind: 'all2one' }); save(); break;
+    case 'delrule': S.custom = S.custom.filter(c => c.id !== id); draft.events = draft.events.filter(ev => ev.rule !== id); save(); break;
+    case 'delround': S.rounds = S.rounds.filter(r => r.id !== id); save(); toast('Đã xoá ván'); break;
+    case 'askreset': confirmReset = true; break;
+    case 'cancelreset': confirmReset = false; break;
+    case 'reset': S.rounds = []; confirmReset = false; draft = newDraft(); save(); toast('Đã xoá điểm'); break;
+    default: return;
+  }
+  render();
+});
+
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.dataset.act === 'cong') { loserOf(el.dataset.id).cong = el.checked; render(); return; }
+  if (el.dataset.ev != null) { draft.events[+el.dataset.ev][el.dataset.k] = el.value; render(); return; }
+  if (el.dataset.rule) { S.rules[el.dataset.rule] = Math.max(0, +el.value || 0); save(); render(); return; }
+  if (el.dataset.ckind) { const c = S.custom.find(x => x.id === el.dataset.ckind); c.kind = el.value; draft.events = draft.events.filter(ev => ev.rule !== c.id); save(); render(); return; }
+  if (el.dataset.camt) { S.custom.find(x => x.id === el.dataset.camt).amount = Math.max(0, +el.value || 0); save(); render(); return; }
+  if (el.dataset.cname) { S.custom.find(x => x.id === el.dataset.cname).name = el.value.trim() || 'Luật'; save(); render(); return; }
+  if (el.dataset.name) { person(el.dataset.name).name = el.value.trim() || 'Không tên'; save(); render(); return; }
+});
+
+render();
+})();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
