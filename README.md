@@ -14,7 +14,7 @@ Sau khi cài, app có icon riêng, mở toàn màn hình và vẫn dùng đượ
 ## Tính năng
 
 - Đặt tiền 1 lá, phạt cóng, thối 2, chặt 2, ăn sâm, đền sâm, tới trắng.
-- Tự thêm luật riêng với 3 cách trả: mọi người trả 1 người, 1 người trả mọi người, 1 người trả 1 người.
+- Tự thêm luật phạt (tên + số tiền). Khi nhập ván: chọn người bị phạt, bấm luật là trừ tiền.
 - Chơi 2 đến 5 người, đổi người hoặc cho nghỉ giữa buổi mà điểm cũ không đổi.
 - Lịch sử từng ván, xoá ván nhập sai, tính sẵn ai trả ai cuối buổi.
 
